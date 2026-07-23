@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-select=none">
+  <title>Jeu 67 - Édition En Ligne Ultime</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      background-color: #1a1a1a;
+      color: white;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      padding: 10px 0 15px 0;
+    }
+
+    .header-bar {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      z-index: 10;
+      width: 100%;
+      padding: 0 10px;
+    }
+
+    .btn-top {
+      background: #333;
+      color: white;
+      border: 2px solid #555;
+      padding: 6px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+
+    .btn-top.active { background: #ffd700; color: #111; border-color: #ffd700; }
+    .btn-leaderboard { background: #ff9900; border-color: #ff9900; color: #111; }
+    .btn-badges-modal { background: #9c27b0; border-color: #9c27b0; color: white; }
+
+    .infos { text-align: center; margin-top: 5px; }
+    .compteur { font-size: 22px; color: #ffffff; font-weight: bold; }
+    .chrono-display { font-size: 20px; font-weight: bold; color: #00e5ff; height: 26px; transition: color 0.3s; }
+    .chrono-display.froz { color: #87ceeb; text-shadow: 0 0 10px #00e5ff; }
+
+    .combo-zone {
+      font-size: 24px; font-weight: bold; color: #ff4500; opacity: 0;
+      transition: opacity 0.2s, transform 0.2s; transform: scale(0.5);
+    }
+    .combo-zone.active { opacity: 1; transform: scale(1); }
+
+    .nombre-container {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      flex-grow: 1; position: relative;
+    }
+
+    .nombre-box { position: relative; display: inline-block; }
+
+    .oreilles-chapeau {
+      position: absolute; top: -35px; left: 50%; transform: translateX(-50%);
+      font-size: 40px; pointer-events: none; display: none; user-select: none;
+    }
+
+    .nombre {
+      font-size: 90px; font-weight: bold; color: #ffd700; cursor: pointer;
+      user-select: none; transition: transform 0.05s ease, color 0.3s ease; display: inline-block; position: relative;
+    }
+
+    .nombre.flammes::after {
+      content: '🔥🔥🔥'; position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%);
+      font-size: 26px; animation: bounce 0.3s infinite alternate; pointer-events: none;
+    }
+
+    .nombre.rainbow {
+      background: linear-gradient(45deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: rainbowAnim 2s linear infinite;
+    }
+    .nombre.france {
+      background: linear-gradient(90deg, #002395 33%, #ffffff 33%, #ffffff 66%, #ed2939 66%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nombre.pixel {
+      font-family: 'Courier New', Courier, monospace; color: #00ff00; text-shadow: 3px 3px #005500;
+    }
+
+    @keyframes rainbowAnim { 0% { filter: hue-rotate(0deg); } 100% { filter: hue-rotate(360deg); } }
+    .nombre:active { transform: scale(0.90); }
+
+    .crotte-piege { position: absolute; top: 10px; right: -25px; font-size: 35px; cursor: pointer; z-index: 10; }
+    .obj-volant {
+      position: absolute; font-size: 35px; font-weight: bold; color: #ffd700;
+      cursor: pointer; z-index: 20; animation: tomber 3s linear forwards;
+    }
+    @keyframes tomber { 0% { top: -50px; } 100% { top: 100vh; } }
+    .glacon-chrono { position: absolute; font-size: 35px; cursor: pointer; z-index: 20; }
+
+    .tache-marron {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(75, 35, 10, 0.95); z-index: 99; display: flex;
+      justify-content: center; align-items: center; color: #ff9900; font-size: 28px; font-weight: bold; text-align: center; padding: 20px;
+    }
+
+    .toast-badge {
+      position: fixed; top: 60px; left: 50%; transform: translateX(-50%) translateY(-20px);
+      background: #ffd700; color: #111; padding: 10px 20px; border-radius: 25px; font-weight: bold;
+      font-size: 14px; box-shadow: 0 4px 15px rgba(255, 215, 0, 0.5); opacity: 0; transition: all 0.3s ease; z-index: 80; pointer-events: none;
+    }
+    .toast-badge.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .boss-overlay {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(150, 0, 0, 0.92); z-index: 50; display: flex;
+      flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    }
+    .boss-icon { font-size: 90px; animation: bounceBoss 0.5s infinite alternate; cursor: pointer; user-select: none; }
+    @keyframes bounceBoss { 0% { transform: scale(1); } 100% { transform: scale(1.15); } }
+    .boss-pv { font-size: 32px; color: #ffd700; font-weight: bold; }
+    .boss-timer { font-size: 26px; color: #ffffff; }
+
+    .tuto-start {
+      display: flex; flex-direction: column; align-items: center; position: absolute;
+      top: 100%; margin-top: 5px; pointer-events: none; animation: bounce 1s infinite alternate; z-index: 4;
+    }
+    .fleche { font-size: 28px; color: #ffd700; }
+    .texte-clique { font-size: 16px; font-weight: bold; color: #ffd700; text-transform: uppercase; }
+
+    @keyframes bounce { 0% { transform: translateY(0); } 100% { transform: translateY(-10px); } }
+    .shake { animation: shakeAnim 0.15s ease-in-out; }
+    @keyframes shakeAnim { 0% { transform: translate(1px, 1px); } 50% { transform: translate(-1px, -1px); } 100% { transform: translate(0, 0); } }
+
+    .particule { position: absolute; width: 7px; height: 7px; border-radius: 2px; pointer-events: none; opacity: 0; }
+
+    .bas-de-page {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      width: 100%; max-width: 500px; padding: 0 10px; margin-bottom: 5px;
+    }
+    .boutique-zone, .skins-zone { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; width: 100%; }
+    .skins-title { font-size: 12px; font-weight: bold; color: #ffd700; margin-bottom: 2px; }
+
+    .btn-shop, .btn-skin, .btn-roue, .btn-pile-face {
+      background: #28a745; color: white; border: none; padding: 7px 11px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 12px;
+    }
+    .btn-skin { background: #007bff; }
+    .btn-roue { background: #9c27b0; }
+    .btn-pile-face { background: #e91e63; }
+    .btn-skin.active { border: 2px solid #ffffff; }
+    .btn-shop:disabled, .btn-skin:disabled, .btn-roue:disabled { background: #555; cursor: not-allowed; opacity: 0.5; }
+
+    .modal-custom {
+      position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+      background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 100; padding: 15px;
+    }
+    .modal-content {
+      background: #252525; border: 2px solid #ffd700; padding: 18px;
+      border-radius: 15px; width: 100%; max-width: 340px; text-align: center; max-height: 85vh; overflow-y: auto;
+    }
+    .local-best-box {
+      background: #333; border: 1px solid #ffd700; padding: 8px; border-radius: 8px;
+      margin-bottom: 12px; color: #ffd700; font-weight: bold; font-size: 14px;
+    }
+    .leaderboard-list, .badges-list-modal { list-style: none; padding: 0; margin: 12px 0; text-align: left; }
+    .leaderboard-list li { padding: 6px 0; border-bottom: 1px solid #444; display: flex; justify-content: space-between; font-size: 14px; }
+
+    .badge-modal-item {
+      padding: 8px; margin-bottom: 6px; border-radius: 8px; background: #333; border: 1px dashed #555;
+      font-size: 12px; color: #aaa; display: flex; justify-content: space-between; align-items: center;
+    }
+    .badge-modal-item.unlocked { background: #ffd700; color: #111; border: 1px solid #ffd700; font-weight: bold; }
+
+    .btn-close-modal { background: #dc3545; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 8px; }
+    .btn-audio-toggle { background: #ff5722; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; margin-top: 8px; font-weight: bold; font-size: 12px; }
+    .btn-credits { background: #17a2b8; color: white; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; margin-top: 8px; font-weight: bold; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+  <audio id="audioFond" src="fond.mp3" loop></audio>
+  <audio id="audioClick" src="click.mp3"></audio>
+  <audio id="audio67" src="67.mp3"></audio>
+  <audio id="audioSuccess" src="success.mp3"></audio>
+  <audio id="audioAlarme" src="alarme.mp3"></audio>
+
+  <div class="toast-badge" id="toastBadge">🏆 Objectif Débloqué !</div>
+
+  <div class="header-bar">
+    <button class="btn-top active" id="btnNormal" onclick="changerMode('normal')">Infini</button>
+    <button class="btn-top" id="btnChrono" onclick="changerMode('chrono')">Chrono 10s</button>
+    <button class="btn-top btn-badges-modal" onclick="toggleBadgesModal()">📜 Objectifs</button>
+    <button class="btn-top btn-leaderboard" onclick="toggleLeaderboard()">🌐 Top 5</button>
+  </div>
+
+  <div class="infos">
+    <div class="chrono-display" id="chronoZone"></div>
+    <div class="compteur">Score : <span id="nbClics">0</span> <span id="txtPrestige" style="color:#ffd700;"></span></div>
+    <div class="combo-zone" id="comboZone">Combo x<span id="nbCombo">1</span></div>
+  </div>
+
+  <div class="nombre-container">
+    <div class="nombre-box">
+      <div class="oreilles-chapeau" id="accessoireTop">🐱</div>
+      <div class="nombre" id="nombre67" onclick="jouerUnique()">67</div>
+      <div id="crotteContainer"></div>
+      <div id="glaconContainer"></div>
+    </div>
+    
+    <div class="tuto-start" id="tutoStart">
+      <div class="fleche">⬆️</div>
+      <div class="texte-clique">Clique ici !</div>
+    </div>
+  </div>
+
+  <div class="bas-de-page">
+    <div class="skins-title">🎨 SKINS & MINI-JEUX :</div>
+    <div class="skins-zone">
+      <button class="btn-skin active" id="btnSkinNormal" onclick="equiperSkin('normal')">⚪ Normal</button>
+      <button class="btn-skin" id="btnSkinChat" onclick="acheterEtEquiperSkin('chat')">🐱 Chat (500p)</button>
+      <button class="btn-skin" id="btnSkinLapin" onclick="acheterEtEquiperSkin('lapin')">🐰 Lapin (500p)</button>
+      <button class="btn-skin" id="btnSkinRainbow" onclick="acheterEtEquiperSkin('rainbow')">🌈 Rainbow (500p)</button>
+      <button class="btn-skin" id="btnSkinPixel" onclick="acheterEtEquiperSkin('pixel')">👾 Pixel (1000p)</button>
+      <button class="btn-skin" id="btnSkinFrance" style="display:none;" onclick="equiperSkin('france')">🇫🇷 France</button>
+      <button class="btn-skin" id="btnSkinBoss" style="display:none;" onclick="equiperSkin('boss')">🐹👑 Boss</button>
+      <button class="btn-roue" id="btnRoue" onclick="tournerRoue()">🎰 Roue (100p)</button>
+      <button class="btn-pile-face" onclick="jouerPileOuFace()">🪙 Pile/Face</button>
+    </div>
+
+    <div class="boutique-zone" id="boutiqueZone">
+      <button class="btn-shop" id="btnAutoclicker" onclick="acheterAutoclicker()">🤖 Bot - 200 pts (<span id="nbBots">0</span>)</button>
+      <button class="btn-shop" id="btnHamster" onclick="acheterHamster()">🐹 Hamster - 367 pts (<span id="nbHamsters">0</span>)</button>
+    </div>
+  </div>
+
+  <div class="boss-overlay" id="bossOverlay" style="display:none;">
+    <h1 id="bossTitre" style="color:#ffd700; margin:0; font-size:24px;">⚠️ HAMSTER GÉANT BOSS ⚠️</h1>
+    <div class="boss-icon" id="bossIcon" onclick="frapperBoss()">🐹</div>
+    <div class="boss-pv">PV : <span id="bossPv">200</span> / <span id="bossPvMax">200</span></div>
+    <div class="boss-timer">Temps : <span id="bossTimer">20</span>s</div>
+  </div>
+
+  <div class="modal-custom" id="modalBadges">
+    <div class="modal-content">
+      <h2>📜 Objectifs & Badges</h2>
+      <div class="badges-list-modal">
+        <div class="badge-modal-item" id="badge500"><span>Légende 67 (500 pts)</span><span id="st500">🔒</span></div>
+        <div class="badge-modal-item" id="badgeHamster10"><span>Légende Hamsters (10)</span><span id="stH10">🔒</span></div>
+        <div class="badge-modal-item" id="badgeIngenieur"><span>Ingénieur (20 Bots)</span><span id="stIng">🔒</span></div>
+        <div class="badge-modal-item" id="badgeEclair"><span>Éclair (Combo x100)</span><span id="stEclair">🔒</span></div>
+        <div class="badge-modal-item" id="badgeMaitreBoss"><span>Maître des Hamsters (Boss)</span><span id="stMaitre">🔒</span></div>
+        <div class="badge-modal-item" id="badgeDragon"><span>Tueur de Dragon (3000 pts)</span><span id="stDragon">🔒</span></div>
+      </div>
+      <button class="btn-close-modal" onclick="toggleBadgesModal()">Fermer</button>
+    </div>
+  </div>
+
+  <div class="modal-custom" id="modalLeaderboard">
+    <div class="modal-content">
+      <h2>🏆 Classement</h2>
+      <div class="local-best-box" id="localBestBox">🥇 Ton Record Personnel : 0 pts</div>
+      <h3 style="margin: 10px 0 5px 0; font-size:16px; color:#ff9900;">🌐 Top 5 Mondial</h3>
+      <ol class="leaderboard-list" id="leaderboardList"><li><span>Chargement...</span></li></ol>
+      <button class="btn-audio-toggle" id="btnToggleMusic" onclick="toggleMusique()">🔊 Musique : ON</button><br>
+      <button class="btn-close-modal" onclick="toggleLeaderboard()">Fermer</button>
+      <br>
+      <button class="btn-credits" onclick="afficherCredits()">🎬 Crédits</button>
+    </div>
+  </div>
+
+  <script>
+    // URL d'API publique libre de droits sans restrictions de navigateur
+    const ONLINE_API_URL = 'https://api.counterapi.dev/v1/jeu67_community_adam/top5_scores';
+
+    let totalClics = 0;
+    let combo = 0;
+    let multiplicateur = 1;
+    let multiplicateurRoue = 1;
+    let multiplicateurPrestige = 1;
+    let comboTimeout;
+    let partieDemarree = false;
+    let musiqueActive = true;
+    
+    let nbAutoclickers = 0;
+    let prixAutoclicker = 200;
+    let nbHamsters = 0;
+    let prixHamster = 367;
+    let clicsDepuisDernierHamster = 0;
+    let seuilHamsterProchain = 10;
+
+    let meilleurScoreLocal = parseInt(localStorage.getItem('bestScore67Local')) || 0;
+
+    let badge500 = false, badgeH10 = false, badgeIng = false, badgeEclair = false, badgeMaitre = false, badgeDragon = false;
+    let prestigePropose = false;
+
+    let skinsPossedes = ['normal'];
+    let skinActuel = 'normal';
+
+    let bossActif = false, typeBoss = 'hamster';
+    let bossHamsterBattu = false, bossDragonBattu = false;
+    let bossPv = 200, bossPvMax = 200, bossTemps = 20, bossInterval = null;
+
+    let modeActuel = 'normal';
+    let tempsRestant = 10;
+    let chronoInterval = null, chronoEnCours = false;
+    let glaconChronoPosis = 0;
+    let chronoGele = false;
+
+    const elScore = document.getElementById('nbClics');
+    const elCombo = document.getElementById('nbCombo');
+    const elComboZone = document.getElementById('comboZone');
+    const elNombre = document.getElementById('nombre67');
+    const elAccessoire = document.getElementById('accessoireTop');
+    const elChronoZone = document.getElementById('chronoZone');
+    const elBtnAutoclicker = document.getElementById('btnAutoclicker');
+    const elBtnHamster = document.getElementById('btnHamster');
+    const elBoutiqueZone = document.getElementById('boutiqueZone');
+    const elModal = document.getElementById('modalLeaderboard');
+    const elModalBadges = document.getElementById('modalBadges');
+    const elList = document.getElementById('leaderboardList');
+    const elLocalBestBox = document.getElementById('localBestBox');
+    const elTutoStart = document.getElementById('tutoStart');
+    const elToast = document.getElementById('toastBadge');
+
+    function majLocalBestUI() {
+      elLocalBestBox.textContent = `🥇 Ton Record Personnel : ${meilleurScoreLocal} pts`;
+    }
+
+    function verifierEtSauvegarderRecordLocal(score) {
+      if (score > meilleurScoreLocal) {
+        meilleurScoreLocal = score;
+        localStorage.setItem('bestScore67Local', meilleurScoreLocal);
+        majLocalBestUI();
+      }
+    }
+    majLocalBestUI();
+
+    function jouerSon(id) {
+      const a = document.getElementById(id);
+      if (a) { a.currentTime = 0; a.play().catch(e => {}); }
+    }
+
+    function toggleMusique() {
+      const bg = document.getElementById('audioFond');
+      const btn = document.getElementById('btnToggleMusic');
+      if (musiqueActive) {
+        bg.pause(); musiqueActive = false; btn.textContent = "🔇 Musique : OFF";
+      } else {
+        bg.play().catch(e => {}); musiqueActive = true; btn.textContent = "🔊 Musique : ON";
+      }
+    }
+
+    document.body.addEventListener('click', () => {
+      const bg = document.getElementById('audioFond');
+      if (bg && bg.paused && musiqueActive) bg.play().catch(e => {});
+    }, { once: true });
+
+    setInterval(() => {
+      if (modeActuel === 'normal' && nbAutoclickers > 0) {
+        if (!bossActif || typeBoss === 'dragon') {
+          totalClics += nbAutoclickers;
+          elScore.textContent = totalClics;
+          verifierEtSauvegarderRecordLocal(totalClics);
+          verifierBadgesEtBoutique();
+          verifierEventsPoint();
+        }
+      }
+    }, 1000);
+
+    setInterval(() => {
+      if (modeActuel === 'normal' && nbHamsters > 0 && !bossActif && Math.random() < 0.5) {
+        apparitionCrotte();
+      }
+    }, 60000);
+
+    setInterval(() => {
+      if (modeActuel === 'normal') { apparition67Volant(); }
+    }, 120000);
+
+    function apparition67Volant() {
+      const v = document.createElement('div');
+      v.classList.add('obj-volant'); v.textContent = "67";
+      v.style.left = Math.random() * 80 + 10 + 'vw';
+      v.onclick = (e) => {
+        e.stopPropagation(); jouerSon('audio67');
+        totalClics += 10; elScore.textContent = totalClics;
+        verifierEtSauvegarderRecordLocal(totalClics); v.remove();
+      };
+      document.body.appendChild(v);
+      setTimeout(() => v.remove(), 3000);
+    }
+
+    function apparitionCrotte() {
+      const crotteCont = document.getElementById('crotteContainer');
+      crotteCont.innerHTML = `<div class="crotte-piege" onclick="toucherCrotte(event)">💩</div>`;
+      setTimeout(() => crotteCont.innerHTML = '', 1500);
+    }
+
+    function toucherCrotte(e) {
+      e.stopPropagation(); document.getElementById('crotteContainer').innerHTML = '';
+      const tache = document.createElement('div'); tache.classList.add('tache-marron');
+      tache.innerHTML = "💩 OUPS ! TU AS TOUCHÉ LA CROTTE !<br>Écran sali pendant 2s !";
+      document.body.appendChild(tache); setTimeout(() => tache.remove(), 2000);
+    }
+
+    function jouerPileOuFace() {
+      const r = Math.random() < 0.5 ? "PILE !" : "FACE !"; alert(`🪙 Résultat du lancé : ${r}`);
+    }
+
+    function notifierBadge(nom) {
+      elToast.textContent = `🏆 Objectif Débloqué : ${nom} !`;
+      elToast.classList.add('show'); jouerSon('audioSuccess');
+      setTimeout(() => elToast.classList.remove('show'), 2500);
+    }
+
+    function verifierEventsPoint() {
+      if (totalClics >= 2000 && !prestigePropose) {
+        prestigePropose = true;
+        if (confirm("🌟 PRESTIGE DISPONIBLE !\nVeux-tu réinitialiser tes points pour obtenir un x2 CONSTANT permanent ?")) {
+          multiplicateurPrestige *= 2; totalClics = 0; nbAutoclickers = 0; nbHamsters = 0;
+          elScore.textContent = 0;
+          document.getElementById('txtPrestige').textContent = ` (Prestige x${multiplicateurPrestige})`;
+          jouerSon('audioSuccess');
+        }
+      }
+      if (totalClics >= 2000 && !bossHamsterBattu && !bossActif) demarrerBoss('hamster');
+      if (totalClics >= 3000 && !bossDragonBattu && !bossActif) demarrerBoss('dragon');
+    }
+
+    function demarrerBoss(type) {
+      bossActif = true; typeBoss = type; jouerSon('audioAlarme');
+      if (type === 'hamster') {
+        bossPv = 200; bossPvMax = 200;
+        document.getElementById('bossTitre').textContent = "⚠️ HAMSTER GÉANT BOSS ⚠️";
+        document.getElementById('bossIcon').textContent = "🐹";
+      } else {
+        bossPv = 500; bossPvMax = 500;
+        document.getElementById('bossTitre').textContent = "🐉 DRAGON DU 67 🐉";
+        document.getElementById('bossIcon').textContent = "🐉";
+      }
+      bossTemps = 20;
+      document.getElementById('bossPv').textContent = bossPv;
+      document.getElementById('bossPvMax').textContent = bossPvMax;
+      document.getElementById('bossTimer').textContent = bossTemps;
+      document.getElementById('bossOverlay').style.display = 'flex';
+
+      bossInterval = setInterval(() => {
+        bossTemps--; document.getElementById('bossTimer').textContent = bossTemps;
+        if (bossTemps <= 0) defaiteBoss();
+      }, 1000);
+    }
+
+    function frapperBoss() {
+      if (!bossActif) return;
+      gererCombo();
+      const degats = multiplicateur;
+      if (nbHamsters > 0 && typeBoss === 'dragon') {
+        clicsDepuisDernierHamster++;
+        if (clicsDepuisDernierHamster >= seuilHamsterProchain) declencherCoupDuHamster();
+      }
+      bossPv -= degats; if (bossPv < 0) bossPv = 0;
+      document.getElementById('bossPv').textContent = bossPv;
+      jouerSon('audioClick');
+      if (bossPv <= 0) victoireBoss();
+    }
+
+    function victoireBoss() {
+      clearInterval(bossInterval); bossActif = false;
+      document.getElementById('bossOverlay').style.display = 'none';
+      if (typeBoss === 'hamster') {
+        bossHamsterBattu = true; badgeMaitre = true;
+        debloquerBadgeUI('badgeMaitreBoss', 'stMaitre', 'Maître des Hamsters');
+        skinsPossedes.push('boss'); document.getElementById('btnSkinBoss').style.display = 'inline-block';
+        equiperSkin('boss'); alert("🎉 VICTOIRE ÉPIQUE ! Tu as battu le Hamster Géant Boss !");
+      } else {
+        bossDragonBattu = true; badgeDragon = true;
+        debloquerBadgeUI('badgeDragon', 'stDragon', 'Tueur de Dragon');
+        alert("🐉 LÉGENDAIRE ! Tu as terrassé le Dragon du 67 !");
+      }
+    }
+
+    function defaiteBoss() {
+      clearInterval(bossInterval); bossActif = false;
+      document.getElementById('bossOverlay').style.display = 'none';
+      totalClics = 0; nbAutoclickers = 0; nbHamsters = 0;
+      elScore.textContent = 0;
+      document.getElementById('nbBots').textContent = 0;
+      document.getElementById('nbHamsters').textContent = 0;
+      alert("💀 DÉFAITE ! Le temps est écoulé !\nTes points sont retombés à 0 !");
+    }
+
+    function tournerRoue() {
+      if (totalClics >= 100) {
+        totalClics -= 100; elScore.textContent = totalClics; verifierBadgesEtBoutique();
+        const rand = Math.random();
+        if (rand < 0.4) {
+          alert("🎰 Roue : Dommage ! Tu n'as rien gagné ! 😅");
+        } else if (rand < 0.7) {
+          if (!skinsPossedes.includes('france')) {
+            skinsPossedes.push('france'); document.getElementById('btnSkinFrance').style.display = 'inline-block';
+            equiperSkin('france'); jouerSon('audioSuccess'); alert("🎰 Félicitations ! Skin 🇫🇷 Bleu-Blanc-Rouge gagné !");
+          } else { totalClics += 150; elScore.textContent = totalClics; alert("🎰 Roue : +150 points de consolation !"); }
+        } else {
+          multiplicateurRoue = 2; jouerSon('audioSuccess'); alert("🎰 MULTIPLICATEUR PERMANENT x2 Débloqué !");
+        }
+      }
+    }
+
+    function changerMode(mode) {
+      modeActuel = mode; resetJeu();
+      document.getElementById('btnNormal').classList.toggle('active', mode === 'normal');
+      document.getElementById('btnChrono').classList.toggle('active', mode === 'chrono');
+      if (mode === 'chrono') {
+        elChronoZone.textContent = "Clique pour démarrer ! (10s)";
+        elBoutiqueZone.style.display = 'none'; glaconChronoPosis = 0;
+      } else {
+        elChronoZone.textContent = ""; elBoutiqueZone.style.display = 'flex';
+      }
+    }
+
+    function resetJeu() {
+      totalClics = 0; combo = 0; multiplicateur = 1; tempsRestant = 10;
+      chronoEnCours = false; clicsDepuisDernierHamster = 0; chronoGele = false;
+      clearInterval(chronoInterval); elScore.textContent = 0;
+      elComboZone.classList.remove('active'); elNombre.style.pointerEvents = 'auto';
+      elChronoZone.classList.remove('froz'); verifierBadgesEtBoutique();
+    }
+
+    function demarrerChrono() {
+      chronoEnCours = true; tempsRestant = 10;
+      elChronoZone.textContent = `Temps : ${tempsRestant.toFixed(1)}s`;
+      chronoInterval = setInterval(() => {
+        if (!chronoGele) {
+          tempsRestant -= 0.1;
+          if (tempsRestant <= 0) { finChrono(); } 
+          else {
+            elChronoZone.textContent = `Temps : ${tempsRestant.toFixed(1)}s`;
+            if (glaconChronoPosis < 3 && Math.random() < 0.08) apparitionGlacon();
+          }
+        }
+      }, 100);
+    }
+
+    function apparitionGlacon() {
+      glaconChronoPosis++;
+      const gCont = document.getElementById('glaconContainer');
+      const g = document.createElement('div');
+      g.classList.add('glacon-chrono'); g.textContent = '🧊';
+      g.style.left = (Math.random() * 60 - 30) + 'px';
+      g.onclick = (e) => {
+        e.stopPropagation(); chronoGele = true;
+        elChronoZone.classList.add('froz'); elChronoZone.textContent = `🧊 GELÉ ! (${tempsRestant.toFixed(1)}s)`;
+        jouerSon('audioSuccess'); g.remove();
+        setTimeout(() => { chronoGele = false; elChronoZone.classList.remove('froz'); }, 2000);
+      };
+      gCont.appendChild(g); setTimeout(() => g.remove(), 1500);
+    }
+
+    function finChrono() {
+      clearInterval(chronoInterval); chronoEnCours = false; tempsRestant = 0;
+      elChronoZone.textContent = "⏰ TEMPS ÉCOULÉ !"; elNombre.style.pointerEvents = 'none';
+      
+      const scoreFinal = totalClics;
+      verifierEtSauvegarderRecordLocal(scoreFinal);
+
+      setTimeout(() => {
+        sauvegarderScoreEnLigne(scoreFinal);
+        changerMode('chrono');
+      }, 100);
+    }
+
+    // --- LEADERBOARD INTER-ÉCRANS EN LIGNE CORRIGÉ ---
+    async function chargerScoresEnLigne() {
+      try {
+        const res = await fetch('https://api.myjson.online/v1/records/4f494953-6119-45be-a931-1e9dbe20f0e8');
+        if (!res.ok) return [];
+        const json = await res.json();
+        return json.data || [];
+      } catch (err) {
+        console.error("Erreur serveur mondial:", err);
+        return [];
+      }
+    }
+
+    async function sauvegarderScoreEnLigne(score) {
+      let pseudo = prompt("Entre ton pseudo pour le classement mondial :", "Joueur");
+      if (!pseudo) pseudo = "Joueur";
+      if (bossHamsterBattu) pseudo += " (👑 Roi)";
+
+      elList.innerHTML = "<li><span>Envoi vers le serveur mondial...</span></li>";
+
+      let scoresMondiaux = await chargerScoresEnLigne();
+      if (!Array.isArray(scoresMondiaux)) scoresMondiaux = [];
+
+      scoresMondiaux.push({ name: pseudo, score: score });
+      scoresMondiaux.sort((a, b) => b.score - a.score);
+      const top5 = scoresMondiaux.slice(0, 5);
+
+      try {
+        await fetch('https://api.myjson.online/v1/records/4f494953-6119-45be-a931-1e9dbe20f0e8', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ data: top5 })
+        });
+      } catch(e) {
+        console.error("Erreur mise à jour serveur mondial:", e);
+      }
+
+      afficherScoresDirects(top5);
+      if (elModal.style.display !== 'flex') elModal.style.display = 'flex';
+      jouerSon('audioSuccess');
+    }
+
+    function afficherScoresDirects(listeScores) {
+      elList.innerHTML = "";
+      if (!listeScores || listeScores.length === 0) {
+        elList.innerHTML = "<li><span>Aucun score mondial</span><span>-</span></li>";
+      } else {
+        listeScores.forEach((item, index) => {
+          const li = document.createElement('li');
+          const nomJoueur = item.name || "Anonyme";
+          li.innerHTML = `<span>#${index + 1} ${nomJoueur}</span><strong>${item.score} pts</strong>`;
+          elList.appendChild(li);
+        });
+      }
+    }
+
+    function toggleBadgesModal() {
+      elModalBadges.style.display = (elModalBadges.style.display === 'flex') ? 'none' : 'flex';
+    }
+
+    async function toggleLeaderboard() {
+      majLocalBestUI();
+      if (elModal.style.display !== 'flex') {
+        elModal.style.display = 'flex';
+        elList.innerHTML = "<li><span>Synchronisation mondiale...</span></li>";
+        const scores = await chargerScoresEnLigne();
+        afficherScoresDirects(scores);
+      } else { elModal.style.display = 'none'; }
+    }
+
+    function debloquerBadgeUI(idBox, idStatus, nomBadge) {
+      const box = document.getElementById(idBox);
+      const st = document.getElementById(idStatus);
+      if (box && st) { box.classList.add('unlocked'); st.textContent = "✅ Réussi"; notifierBadge(nomBadge); }
+    }
+
+    function afficherCredits() {
+      alert("🎬 CRÉDITS :\nJeu créé par Adam Demarez ! 🎉\nMerci d'avoir joué !");
+    }
+
+    function jouerUnique() {
+      if (!partieDemarree) { partieDemarree = false; elTutoStart.style.display = 'none'; }
+      if (modeActuel === 'chrono' && !chronoEnCours && tempsRestant > 0) demarrerChrono();
+
+      gererCombo();
+      const multTotal = (modeActuel === 'normal') ? (multiplicateur * multiplicateurRoue * multiplicateurPrestige) : multiplicateur;
+      totalClics += multTotal;
+
+      verifierEtSauvegarderRecordLocal(totalClics);
+
+      if (modeActuel === 'normal' && nbHamsters > 0 && (!bossActif || typeBoss === 'dragon')) {
+        clicsDepuisDernierHamster++;
+        if (clicsDepuisDernierHamster >= seuilHamsterProchain) declencherCoupDuHamster();
+      }
+
+      elScore.textContent = totalClics;
+      verifierBadgesEtBoutique(); verifierEventsPoint(); declencherSecousse(); creerParticules(); jouerSon('audioClick');
+    }
+
+    function declencherCoupDuHamster() {
+      clicsDepuisDernierHamster = 0;
+      seuilHamsterProchain = 8 + Math.floor(Math.random() * 5); 
+      const bonus = 10 * nbHamsters;
+
+      if (bossActif && typeBoss === 'dragon') {
+        bossPv -= bonus; if (bossPv < 0) bossPv = 0;
+        document.getElementById('bossPv').textContent = bossPv;
+        const pop = document.createElement('div');
+        pop.style.position = 'fixed'; pop.style.top = '30%'; pop.style.left = '50%';
+        pop.style.transform = 'translateX(-50%)'; pop.style.fontSize = '24px';
+        pop.style.color = '#ffd700'; pop.style.background = 'rgba(0,0,0,0.9)'; pop.style.padding = '10px 20px';
+        pop.style.borderRadius = '15px'; pop.style.pointerEvents = 'none'; pop.style.zIndex = '60';
+        pop.textContent = `🐹 Coup du Hamster ! (-${bonus} PV au Dragon)`;
+        document.body.appendChild(pop); setTimeout(() => pop.remove(), 1200);
+        if (bossPv <= 0) victoireBoss();
+      } else if (!bossActif) {
+        totalClics += bonus;
+        verifierEtSauvegarderRecordLocal(totalClics);
+        const pop = document.createElement('div');
+        pop.style.position = 'absolute'; pop.style.top = '20%'; pop.style.fontSize = '22px';
+        pop.style.color = '#ff9900'; pop.style.background = 'rgba(0,0,0,0.85)'; pop.style.padding = '8px 16px';
+        pop.style.borderRadius = '15px'; pop.style.pointerEvents = 'none';
+        pop.textContent = `🐹 Coup du Hamster ! (+${bonus})`;
+        document.body.appendChild(pop); setTimeout(() => pop.remove(), 1200);
+      }
+    }
+
+    function acheterAutoclicker() {
+      if (modeActuel === 'normal' && totalClics >= prixAutoclicker) {
+        totalClics -= prixAutoclicker; nbAutoclickers++; elScore.textContent = totalClics;
+        document.getElementById('nbBots').textContent = nbAutoclickers; verifierBadgesEtBoutique();
+      }
+    }
+
+    function acheterHamster() {
+      if (modeActuel === 'normal' && totalClics >= prixHamster) {
+        totalClics -= prixHamster; nbHamsters++; elScore.textContent = totalClics;
+        document.getElementById('nbHamsters').textContent = nbHamsters; verifierBadgesEtBoutique();
+      }
+    }
+
+    function acheterEtEquiperSkin(skin) {
+      const prix = (skin === 'pixel') ? 1000 : 500;
+      if (skinsPossedes.includes(skin)) { equiperSkin(skin); } 
+      else if (totalClics >= prix) {
+        totalClics -= prix; skinsPossedes.push(skin); elScore.textContent = totalClics;
+        equiperSkin(skin); jouerSon('audioSuccess'); verifierBadgesEtBoutique();
+      }
+    }
+
+    function equiperSkin(skin) {
+      skinActuel = skin; elNombre.classList.remove('rainbow', 'france', 'pixel'); elAccessoire.style.display = 'none';
+      if (skin === 'chat') { elAccessoire.textContent = '🐱'; elAccessoire.style.display = 'block'; }
+      else if (skin === 'lapin') { elAccessoire.textContent = '🐰'; elAccessoire.style.display = 'block'; }
+      else if (skin === 'boss') { elAccessoire.textContent = '🐹👑'; elAccessoire.style.display = 'block'; }
+      else if (skin === 'rainbow') { elNombre.classList.add('rainbow'); }
+      else if (skin === 'france') { elNombre.classList.add('france'); }
+      else if (skin === 'pixel') { elNombre.classList.add('pixel'); }
+
+      document.querySelectorAll('.btn-skin').forEach(btn => btn.classList.remove('active'));
+      if (skin === 'normal') document.getElementById('btnSkinNormal').classList.add('active');
+      if (skin === 'chat') document.getElementById('btnSkinChat').classList.add('active');
+      if (skin === 'lapin') document.getElementById('btnSkinLapin').classList.add('active');
+      if (skin === 'rainbow') document.getElementById('btnSkinRainbow').classList.add('active');
+      if (skin === 'pixel') document.getElementById('btnSkinPixel').classList.add('active');
+      if (skin === 'france') document.getElementById('btnSkinFrance').classList.add('active');
+      if (skin === 'boss') document.getElementById('btnSkinBoss').classList.add('active');
+    }
+
+    function verifierBadgesEtBoutique() {
+      if (modeActuel === 'normal') {
+        elBtnAutoclicker.disabled = totalClics < prixAutoclicker;
+        elBtnHamster.disabled = totalClics < prixHamster;
+        document.getElementById('btnRoue').disabled = totalClics < 100;
+      }
+
+      const btnChat = document.getElementById('btnSkinChat');
+      const btnLapin = document.getElementById('btnSkinLapin');
+      const btnRainbow = document.getElementById('btnSkinRainbow');
+      const btnPixel = document.getElementById('btnSkinPixel');
+
+      if (skinsPossedes.includes('chat')) { btnChat.textContent = "🐱 Chat"; btnChat.disabled = false; } else { btnChat.disabled = totalClics < 500; }
+      if (skinsPossedes.includes('lapin')) { btnLapin.textContent = "🐰 Lapin"; btnLapin.disabled = false; } else { btnLapin.disabled = totalClics < 500; }
+      if (skinsPossedes.includes('rainbow')) { btnRainbow.textContent = "🌈 Rainbow"; btnRainbow.disabled = false; } else { btnRainbow.disabled = totalClics < 500; }
+      if (skinsPossedes.includes('pixel')) { btnPixel.textContent = "👾 Pixel"; btnPixel.disabled = false; } else { btnPixel.disabled = totalClics < 1000; }
+
+      if (totalClics >= 500 && !badge500) { badge500 = true; debloquerBadgeUI('badge500', 'st500', 'Légende 67'); }
+      if (nbHamsters >= 10 && !badgeH10) { badgeH10 = true; debloquerBadgeUI('badgeHamster10', 'stH10', 'Légende Hamsters'); }
+      if (nbAutoclickers >= 20 && !badgeIng) { badgeIng = true; debloquerBadgeUI('badgeIngenieur', 'stIng', 'Ingénieur'); }
+    }
+
+    function gererCombo() {
+      combo++; multiplicateur = Math.min(1 + Math.floor(combo / 10), 5);
+      elCombo.textContent = `${combo} (x${multiplicateur})`;
+      if (combo >= 30) elNombre.classList.add('flammes');
+      if (combo >= 100 && !badgeEclair) { badgeEclair = true; debloquerBadgeUI('badgeEclair', 'stEclair', 'Éclair'); }
+      if (combo > 1) elComboZone.classList.add('active');
+
+      clearTimeout(comboTimeout);
+      comboTimeout = setTimeout(() => {
+        combo = 0; multiplicateur = 1;
+        elComboZone.classList.remove('active'); elNombre.classList.remove('flammes');
+      }, 800);
+    }
+
+    function declencherSecousse() {
+      elNombre.classList.remove('shake'); void elNombre.offsetWidth; elNombre.classList.add('shake');
+    }
+
+    function creerParticules() {
+      const nombreDeParticules = 5;
+      const couleurs = ['#ffd700', '#ff4500', '#ffffff', '#00e5ff'];
+      for (let i = 0; i < nombreDeParticules; i++) {
+        const p = document.createElement('div');
+        p.classList.add('particule'); p.style.background = couleurs[Math.floor(Math.random() * couleurs.length)];
+        p.style.left = '50%'; p.style.top = '50%'; elNombre.parentNode.appendChild(p);
+
+        const angle = Math.random() * Math.PI * 2;
+        const distance = 25 + Math.random() * 35;
+        const destinationX = Math.cos(angle) * distance;
+        const destinationY = Math.sin(angle) * distance;
+
+        p.animate([
+          { transform: 'translate(-50%, -50%) translate(0, 0)', opacity: 1 },
+          { transform: `translate(-50%, -50%) translate(${destinationX}px, ${destinationY}px)`, opacity: 0 }
+        ], { duration: 350, easing: 'ease-out', fill: 'forwards' });
+
+        setTimeout(() => p.remove(), 350);
+      }
+    }
+
+    verifierBadgesEtBoutique();
+  </script>
+
+</body>
+</html>
